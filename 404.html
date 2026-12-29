@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ka">
+  <head>
+    <meta charset="utf-8" />
+    <title>dwall-e</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body style="font-family: sans-serif; padding: 2rem; text-align: center">
+    <p>
+      dwall-e გადავიდა ახალ მისამართზე / has moved:
+      <a href="https://physics.dwall-e.ge/">physics.dwall-e.ge</a>
+    </p>
+    <script>
+      // Physics lived at this address until it got its own domain. The browser keeps saved data per address, so
+      // the student's settings, progress and experiments go along in the part of the link after "#", which browsers
+      // never send to a server. The other end is apps/physics/src/app/moved-data. Nothing is deleted here.
+      (async () => {
+        const target = new URL(location.pathname + location.search, 'https://physics.dwall-e.ge');
+        try {
+          const saved = Object.fromEntries(
+            ['settings', 'progress', 'experiments']
+              .map((key) => [key, localStorage.getItem('dwall-e:' + key)])
+              .filter(([, value]) => value !== null),
+          );
+          if (Object.keys(saved).length) {
+            const packed = new Blob([JSON.stringify(saved)])
+              .stream()
+              .pipeThrough(new CompressionStream('gzip'));
+            const bytes = new Uint8Array(await new Response(packed).arrayBuffer());
+            let binary = '';
+            for (const byte of bytes) binary += String.fromCharCode(byte);
+            target.hash = 'moved=' + encodeURIComponent(btoa(binary));
+          }
+        } catch {
+          // Without storage or compression the student still gets to the new address.
+        }
+        location.replace(target);
+      })();
+    </script>
+  </body>
+</html>
